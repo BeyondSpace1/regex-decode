@@ -27,7 +27,6 @@ app.get('/', (req, res) => {
 });
 
 // Explicitly serve other static assets if they exist in the root (like icons)
-// But avoid serving .env or server.js
 const allowedStatics = ['favicon.ico', 'robots.txt'];
 allowedStatics.forEach(file => {
   app.get(`/${file}`, (req, res) => {
@@ -82,11 +81,10 @@ async function handleOpenRouterRequest(req, res, defaultSystemPrompt = '') {
     });
 
     let data;
-    const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('application/json')) {
-      data = await response.json();
-    } else {
-      const text = await response.text();
+    const text = await response.text();
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
       console.warn('Received non-JSON response from OpenRouter:', text);
       data = { error: { message: text } };
     }
@@ -134,6 +132,12 @@ app.use((req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+// Export the app for Vercel
+module.exports = app;
+
+// Only listen if not running as a Vercel function
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
