@@ -72,26 +72,6 @@ Perfect for Node.js apps.
 - Great for quick Node.js deployments.
 - Provides a generous free trial credit.
 
----
-
-## 💰 Monetization Strategy
-
-Want to cover your API costs or turn this into a product? Here’s the blueprint:
-
-### 1. The "Freemium" Model
-- **Free:** Users bring their own API key (BYOK). You pay $0 for their AI usage.
-- **Premium:** Monthly subscription (e.g., $5/mo) to use your high-end server keys (e.g., GPT-4o, Claude 3.5).
-
-### 2. Pay-per-Token (Pay2Use)
-- Integrate **Stripe** or **Lemon Squeezy**.
-- Let users "top up" their balance. 
-- Deduct balance based on the actual token cost from OpenRouter + a small margin.
-
-### 3. Developer Ads
-- Use **Carbon Ads** or **EthicalAds**. They are non-intrusive and target the developer demographic perfectly.
-
-### 4. Open Source Sponsors
-- Add a "Buy Me a Coffee" or GitHub Sponsors link in the footer.
 
 ---
 
