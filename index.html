@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regex Decoded — What's This Pattern Doing?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:       #0a0c0f;
+      --surface:  #111318;
+      --panel:    #161a20;
+      --border:   #1f2530;
+      --accent:   #00e5a0;
+      --accent2:  #6c63ff;
+      --accent3:  #ff6b6b;
+      --accent4:  #ffd93d;
+      --accent5:  #74c7ec;
+      --text:     #e2e8f0;
+      --muted:    #6b7280;
+      --mono:     'JetBrains Mono', monospace;
+      --sans:     'Syne', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── NOISE TEXTURE ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative; z-index: 10;
+      padding: 28px 40px 0;
+      display: flex; align-items: center; gap: 16px;
+    }
+
+    .logo-badge {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; color: #000;
+      font-family: var(--mono);
+      flex-shrink: 0;
+      box-shadow: 0 0 20px rgba(0,229,160,0.3);
+    }
+
+    .logo-text {
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-text span { color: var(--accent); }
+
+    .header-right {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .badge {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--muted);
+    }
+
+    .settings-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .settings-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── SETTINGS MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(4px); z-index: 100;
+      display: none; align-items: center; justify-content: center;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 90%; max-width: 450px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+
+    .modal-h { font-family: var(--sans); font-size: 20px; font-weight: 700; margin-bottom: 16px; }
+    .modal-p { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .modal-input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px; color: var(--accent);
+      font-family: var(--mono); font-size: 13px; outline: none; margin-bottom: 16px;
+    }
+    .modal-input:focus { border-color: var(--accent); }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      position: relative; z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 40px 80px;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      margin-bottom: 40px;
+    }
+
+    .hero h1 {
+      font-family: var(--sans);
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 13px;
+      max-width: 520px;
+    }
+
+    /* ── INPUT AREA ── */
+    .input-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      transition: border-color 0.2s;
+    }
+
+    .input-section:focus-within {
+      border-color: rgba(0,229,160,0.4);
+      box-shadow: 0 0 0 1px rgba(0,229,160,0.1), 0 0 30px rgba(0,229,160,0.05);
+    }
+
+    .input-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+      background: var(--panel);
+    }
+
+    .input-header .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-red   { background: #ff5f57; }
+    .dot-yel   { background: #febc2e; }
+    .dot-grn   { background: #28c840; }
+
+    .input-label {
+      font-size: 11px; color: var(--muted); letter-spacing: 0.08em;
+      text-transform: uppercase; margin-left: 4px;
+    }
+
+    .regex-input-wrap {
+      display: flex; align-items: center;
+      padding: 16px 18px;
+      gap: 10px;
+    }
+
+    .regex-delim {
+      font-size: 26px; color: var(--accent);
+      font-weight: 300; line-height: 1;
+      user-select: none;
+    }
+
+    #regexInput {
+      flex: 1;
+      background: transparent;
+      border: none; outline: none;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 500;
+      caret-color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+
+    #regexInput::placeholder { color: rgba(0,229,160,0.25); font-weight: 300; }
+
+    .flags-input {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--accent4);
+      font-family: var(--mono);
+      font-size: 14px;
+      padding: 4px 10px;
+      width: 80px;
+      outline: none;
+    }
+
+    .flags-input:focus { border-color: var(--accent4); }
+
+    /* ── ACTIONS ── */
+    .actions {
+      display: flex; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      font-family: var(--mono);
+      font-size: 12px; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 10px 22px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      box-shadow: 0 0 20px rgba(0,229,160,0.25);
+    }
+    .btn-primary:hover { background: #00ffb3; box-shadow: 0 0 30px rgba(0,229,160,0.4); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    .btn-roast {
+      background: transparent;
+      color: var(--accent3);
+      border: 1px solid rgba(255,107,107,0.3);
+    }
+    .btn-roast:hover { background: rgba(255,107,107,0.1); border-color: var(--accent3); }
+
+    /* ── GRID ── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+
+    /* ── PANELS ── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .panel-title {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--muted);
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .panel-title .icon { font-size: 14px; }
+
+    .panel-body { padding: 18px; }
+
+    /* ── TOKEN BREAKDOWN ── */
+    #tokenBreakdown {
+      display: flex; flex-wrap: wrap; gap: 4px;
+      font-family: var(--mono);
+      min-height: 54px;
+      align-items: flex-start;
+    }
+
+    .token {
+      display: inline-flex; flex-direction: column;
+      align-items: center;
+      cursor: default;
+      transition: transform 0.15s;
+    }
+
+    .token:hover { transform: translateY(-2px); }
+
+    .token-char {
+      font-size: 16px; font-weight: 600; padding: 4px 8px;
+      border-radius: 6px 6px 0 0;
+      line-height: 1;
+    }
+
+    .token-label {
+      font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 2px 6px; border-radius: 0 0 6px 6px;
+      white-space: nowrap; max-width: 90px; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Token color pairs */
+    .tc0  { background: rgba(0,229,160,0.15); color: #00e5a0; }
+    .tl0  { background: rgba(0,229,160,0.25); color: #00e5a0; }
+    .tc1  { background: rgba(108,99,255,0.15); color: #a89cff; }
+    .tl1  { background: rgba(108,99,255,0.25); color: #a89cff; }
+    .tc2  { background: rgba(255,107,107,0.15); color: #ff8080; }
+    .tl2  { background: rgba(255,107,107,0.25); color: #ff8080; }
+    .tc3  { background: rgba(255,217,61,0.15); color: #ffd93d; }
+    .tl3  { background: rgba(255,217,61,0.25); color: #ffd93d; }
+    .tc4  { background: rgba(116,199,236,0.15); color: #74c7ec; }
+    .tl4  { background: rgba(116,199,236,0.25); color: #74c7ec; }
+    .tc5  { background: rgba(203,166,247,0.15); color: #cba6f7; }
+    .tl5  { background: rgba(203,166,247,0.25); color: #cba6f7; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    /* ── AI EXPLANATION ── */
+    #explanation {
+      font-size: 13px;
+      line-height: 1.8;
+      color: #c9d1d9;
+      min-height: 100px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    #explanation .loading-dots::after {
+      content: '';
+      animation: dots 1.5s infinite;
+    }
+
+    @keyframes dots {
+      0%   { content: ''; }
+      25%  { content: '.'; }
+      50%  { content: '..'; }
+      75%  { content: '...'; }
+    }
+
+    .explanation-line { margin-bottom: 8px; }
+    .explanation-line:last-child { margin-bottom: 0; }
+
+    /* ── TEST INPUT ── */
+    .test-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    #testInput {
+      width: 100%;
+      background: transparent;
+      border: none; outline: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+      padding: 16px 18px;
+      resize: none;
+      min-height: 72px;
+    }
+
+    #testInput::placeholder { color: var(--muted); }
+
+    .test-result-bar {
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+      background: var(--panel);
+      font-size: 12px; color: var(--muted);
+    }
+
+    .match-count {
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+    }
+
+    .match-count.has-matches { background: rgba(0,229,160,0.15); color: var(--accent); }
+    .match-count.no-matches  { background: rgba(255,107,107,0.15); color: var(--accent3); }
+
+    #highlightedOutput {
+      padding: 14px 18px;
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1.8;
+      border-top: 1px solid var(--border);
+      word-break: break-all;
+      min-height: 40px;
+    }
+
+    mark.regex-match {
+      background: rgba(0,229,160,0.25);
+      color: var(--accent);
+      border-radius: 3px;
+      padding: 1px 0;
+      outline: 1px solid rgba(0,229,160,0.4);
+    }
+
+    /* ── MATCH DETAILS ── */
+    #matchDetails { min-height: 60px; }
+
+    .match-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .match-item:last-child { border-bottom: none; }
+
+    .match-index {
+      background: rgba(0,229,160,0.12);
+      color: var(--accent);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.06em; white-space: nowrap;
+    }
+
+    .match-value {
+      font-weight: 600; color: var(--accent);
+      background: rgba(0,229,160,0.08);
+      padding: 2px 8px; border-radius: 5px;
+      word-break: break-all;
+    }
+
+    .match-meta { color: var(--muted); font-size: 11px; }
+
+    .groups-list { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+
+    .group-chip {
+      font-size: 10px; padding: 2px 7px;
+      background: rgba(108,99,255,0.15); color: #a89cff;
+      border-radius: 4px;
+    }
+
+    /* ── QUICK LIBRARY ── */
+    .library-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    .lib-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lib-btn::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 4px; height: 100%;
+      background: var(--lib-color, var(--accent2));
+    }
+
+    .lib-btn:hover { 
+      transform: translateY(-2px);
+      border-color: var(--lib-color, var(--accent2));
+      background: rgba(255,255,255,0.03);
+    }
+
+    .lib-name { font-weight: 700; font-size: 11px; margin-bottom: 4px; color: var(--text); }
+    .lib-pat { font-size: 10px; color: var(--muted); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── LIVE TEST ROW LAYOUT ── */
+    .test-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 700px) { .test-row { grid-template-columns: 1fr; } }
+
+    #testInput, #highlightedOutput {
+      min-height: 120px;
+      padding: 16px 18px;
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    #testInput {
+      width: 100%;
+      border: none; outline: none;
+      color: var(--text);
+      resize: vertical;
+    }
+
+    #highlightedOutput {
+      word-break: break-all;
+      overflow-y: auto;
+      border-left: 1px solid var(--border);
+    }
+    .test-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    /* ── ERROR ── */
+    .error-box {
+      background: rgba(255,107,107,0.08);
+      border: 1px solid rgba(255,107,107,0.3);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--accent3);
+      font-size: 12px;
+      display: none;
+      margin-bottom: 16px;
+    }
+
+    /* ── EMPTY STATES ── */
+    .empty-state {
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 8px;
+      color: var(--muted); font-size: 12px; text-align: center;
+      padding: 20px 0;
+    }
+
+    /* ── ROAST MODE ── */
+    .roast-output {
+      background: rgba(255,107,107,0.05);
+      border: 1px solid rgba(255,107,107,0.2);
+      border-radius: 10px;
+      padding: 16px;
+      font-size: 13px;
+      color: #ffb3b3;
+      line-height: 1.8;
+      margin-top: 12px;
+      display: none;
+    }
+
+    /* ── SPINNER ── */
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(0,229,160,0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── FOOTER ── */
+    footer { text-align: center; padding: 20px 40px 40px; font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2 class="modal-h">Settings</h2>
+    <p class="modal-p">Enter your <strong>OpenRouter API Key</strong> to enable AI explanations.</p>
+    <input type="password" id="apiKeyInput" class="modal-input" placeholder="sk-or-v1-..." />
+    
+    <p class="modal-p">Select AI Model</p>
+    <select id="modelSelect" class="modal-input">
+      <!-- Options populated by JS -->
+    </select>
+
+    <div style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+      <input type="checkbox" id="verboseToggle" style="width:16px; height:16px; accent-color:var(--accent);" />
+      <label for="verboseToggle" style="font-size:12px; color:var(--text); cursor:pointer;">Verbose Mode</label>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" style="flex:1" id="saveSettingsBtn">Save Key</button>
+      <button class="btn btn-secondary" id="closeSettingsBtn">Close</button>
+    </div>
+    <p class="modal-p" style="margin-top:14px;font-size:10px">Your key is stored locally in your browser.</p>
+  </div>
+</div>
+
+<header>
+  <div class="logo-badge">/*/</div>
+  <div class="logo-text">Regex<span>Decoded</span></div>
+  <div class="header-right">
+    <span class="badge">BYOK Mode</span>
+    <button class="settings-btn" id="openSettingsBtn" title="Settings">⚙</button>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>What's This <em>Regex</em> Doing?</h1>
+    <p>Paste any regular expression and get a plain-English breakdown instantly.</p>
+  </div>
+
+  <div class="input-section">
+    <div class="input-header">
+      <div class="dot dot-red"></div><div class="dot dot-yel"></div><div class="dot dot-grn"></div>
+      <span class="input-label">Pattern</span>
+    </div>
+    <div class="regex-input-wrap">
+      <span class="regex-delim">/</span>
+      <input id="regexInput" type="text" placeholder="^(https?:\/\/)?([\w-]+\.)+[\w]{2,}$" autocomplete="off" spellcheck="false" />
+      <span class="regex-delim">/</span>
+      <input id="flagsInput" class="flags-input" type="text" placeholder="gim" maxlength="8" autocomplete="off" />
+    </div>
+    <div class="error-box" id="errorBox" style="margin: 0 18px 16px; border-radius: 8px;">⚠ <span id="errorMsg"></span></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="explainBtn">
+      <div class="spinner" id="explainSpinner"></div>
+      <span id="explainBtnText">✦ Explain It</span>
+    </button>
+    <button class="btn btn-roast" id="roastBtn">🔥 Roast It</button>
+    <button class="btn btn-secondary" id="clearBtn">✕ Clear</button>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title"><span class="icon">⬡</span> Token Map</span></div>
+      <div class="panel-body"><div id="tokenBreakdown"><div class="empty-state">Enter a pattern above</div></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title"><span class="icon">◎</span> AI Explanation</span>
+        <div class="spinner" id="aiSpinner" style="display:none"></div>
+      </div>
+      <div class="panel-body">
+        <div id="explanation"><div class="empty-state">Click "Explain It" to analyze</div></div>
+        <div class="roast-output" id="roastOutput"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <div class="panel-header">
+      <span class="panel-title"><span class="icon">⬟</span> Live Test & Highlights</span>
+    </div>
+    <div class="test-row">
+      <textarea id="testInput" placeholder="Type or paste sample text here..."></textarea>
+      <div id="highlightedOutput"></div>
+    </div>
+    <div class="test-result-bar">
+      <span id="matchCount" class="match-count">No pattern yet</span>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title"><span class="icon">▤</span> Match Details</span></div>
+      <div class="panel-body" style="max-height:240px;overflow-y:auto;"><div id="matchDetails"><div class="empty-state">Match details appear here</div></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title"><span class="icon">◫</span> Quick Library</span></div>
+      <div class="panel-body"><div class="library-grid" id="libraryGrid"></div></div>
+    </div>
+  </div>
+</main>
+
+<footer>Built for Developers · Use your own OpenRouter key for AI features</footer>
+
+<script>
+// ── STORAGE ──
+const getStoreKey = () => localStorage.getItem('rd_api_key') || '';
+const setStoreKey = (k) => {
+  // Only save if it's not the masked version
+  if (k && !k.includes('...')) {
+    localStorage.setItem('rd_api_key', k);
+  }
+};
+
+// Mask key for UI: sk-or-v1-abc...xyz
+const maskKey = (k) => {
+  if (!k) return '';
+  if (k.length < 12) return '********';
+  return k.substring(0, 12) + '...' + k.substring(k.length - 4);
+};
+
+const getStoreModel = () => localStorage.getItem('rd_model') || 'openrouter/auto';
+const setStoreModel = (m) => localStorage.setItem('rd_model', m);
+const getVerbose = () => localStorage.getItem('rd_verbose') === 'true';
+const setVerbose = (v) => localStorage.setItem('rd_verbose', v);
+
+// ── UI HELPERS ──
+const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const showError = (m, debug = null) => { 
+  const b = document.getElementById('errorBox'); 
+  b.style.display = 'block'; 
+  let html = `⚠ <span id="errorMsg">${esc(m)}</span>`;
+  if (debug && getVerbose()) {
+    html += `<div style="font-size:10px; margin-top:8px; opacity:0.8; border-top:1px solid rgba(255,107,107,0.2); padding-top:4px;">
+      <b>Debug:</b> <pre style="white-space:pre-wrap; font-size:9px;">${esc(JSON.stringify(debug, null, 2))}</pre>
+    </div>`;
+  }
+  b.innerHTML = html;
+};
+const hideError = () => document.getElementById('errorBox').style.display='none';
+
+// ── LIBRARY ──
+const LIBRARY = [
+  { name: 'Email', pattern: '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}', flags: 'gi' },
+  { name: 'URL', pattern: 'https?:\\/\\/(www\\.)?[-a-zA-Z0-9@:%._\\+~#=]{1,256}\\.[a-zA-Z0-9()]{1,6}\\b([-a-zA-Z0-9()@:%_\\+.~#?&//=]*)', flags: 'gi' },
+  { name: 'Phone (US)', pattern: '\\+?1?\\s*\\(?\\d{3}\\)?[\\s.-]?\\d{3}[\\s.-]?\\d{4}', flags: 'g' },
+  { name: 'Password', pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$', flags: '' },
+];
+
+const MODELS = [
+  { id: 'meta-llama/llama-3.1-8b-instruct:free', name: 'Llama 3.1 8B (Free - Stable)' },
+  { id: 'google/gemini-2.0-flash-exp:free', name: 'Gemini 2.0 Flash (Free)' },
+  { id: 'google/gemini-2.0-pro-exp-02-05:free', name: 'Gemini 2.0 Pro (Free)' },
+  { id: 'deepseek/deepseek-r1:free', name: 'DeepSeek R1 (Free)' },
+  { id: 'mistralai/mistral-7b-instruct:free', name: 'Mistral 7B (Free)' },
+  { id: 'openrouter/auto', name: 'Auto (Best Free Model)' }
+];
+
+// ── TOKENIZER (IMPROVED) ──
+function tokenize(p) {
+  const tokens = []; let i=0, cIdx=0;
+  const next = (char, label) => { tokens.push({ char, label, color: cIdx++ % 6 }); };
+  while(i < p.length) {
+    const c = p[i];
+    if (c === '\\' && i+1 < p.length) { 
+      next('\\'+p[i+1], 'escaped'); i+=2; continue; 
+    }
+    if (c === '[') { 
+      let j = i + 1, s = '[';
+      while (j < p.length) {
+        if (p[j] === '\\' && j + 1 < p.length) { s += '\\' + p[j+1]; j += 2; }
+        else if (p[j] === ']') { s += ']'; j++; break; }
+        else { s += p[j]; j++; }
+      }
+      next(s, 'char class'); i = j; continue; 
+    }
+    if (c === '(') { next('(', 'group'); i++; continue; }
+    if (c === ')') { next(')', 'group'); i++; continue; }
+    if (c === '{') {
+      let j = i + 1, s = '{';
+      while (j < p.length && p[j] !== '}') { s += p[j]; j++; }
+      if (j < p.length) { s += '}'; j++; }
+      next(s, 'quantifier'); i = j; continue;
+    }
+    if (['*','+','?'].includes(c)) { next(c, 'quantifier'); i++; continue; }
+    if (['^','$','.'].includes(c)) { next(c, 'special'); i++; continue; }
+    if (c === '|') { next('|', 'alternation'); i++; continue; }
+    next(c, 'literal'); i++;
+  }
+  return tokens;
+}
+
+function renderTokens() {
+  const p = document.getElementById('regexInput').value;
+  const w = document.getElementById('tokenBreakdown');
+  if(!p.trim()) { w.innerHTML='<div class="empty-state">Enter a pattern above</div>'; return; }
+  const t = tokenize(p);
+  w.innerHTML = t.map(x => `<div class="token"><span class="token-char tc${x.color}">${esc(x.char)}</span><span class="token-label tl${x.color}">${esc(x.label)}</span></div>`).join('');
+}
+
+// ── LIVE TESTER ──
+function runLiveTest() {
+  const pat = document.getElementById('regexInput').value;
+  let flags = document.getElementById('flagsInput').value.replace(/[^gimsuy]/g, '');
+  const test = document.getElementById('testInput').value;
+  const countEl = document.getElementById('matchCount');
+  const hlOut = document.getElementById('highlightedOutput');
+  const details = document.getElementById('matchDetails');
+
+  if(!pat.trim()) { 
+    countEl.textContent='No pattern yet'; 
+    hlOut.innerHTML=''; 
+    return; 
+  }
+
+  // Ensure 'g' flag for matchAll
+  const effectiveFlags = flags.includes('g') ? flags : flags + 'g';
+  
+  let rx; 
+  try { 
+    rx = new RegExp(pat, effectiveFlags); 
+  } catch(e) { 
+    showError('Invalid regex: '+e.message); 
+    return; 
+  }
+  
+  hideError();
+  if(!test) { 
+    countEl.textContent='Enter test text'; 
+    hlOut.innerHTML=''; 
+    return; 
+  }
+
+  const matches = [...test.matchAll(rx)];
+  countEl.textContent = `${matches.length} match${matches.length!==1?'es':''}`;
+  countEl.className = 'match-count ' + (matches.length > 0 ? 'has-matches' : 'no-matches');
+
+  let highlighted = '', last = 0;
+  for(const m of matches) {
+    highlighted += esc(test.slice(last, m.index));
+    highlighted += `<mark class="regex-match">${esc(m[0])}</mark>`;
+    last = m.index + m[0].length;
+  }
+  highlighted += esc(test.slice(last));
+  hlOut.innerHTML = highlighted;
+
+  details.innerHTML = matches.slice(0,10).map((m,i) => `
+    <div class="match-item">
+      <span class="match-index">M${i+1}</span>
+      <div><span class="match-value">${esc(m[0])}</span> <span class="match-meta">pos ${m.index}</span></div>
+    </div>
+  `).join('') || '<div class="empty-state">No matches</div>';
+}
+
+// ── AI CALL ──
+async function callAI(sys, msg, endpoint = '/api/explain') {
+  const userKey = getStoreKey();
+  const model = getStoreModel();
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ 
+      messages: [{role:'user', content:msg}],
+      systemPrompt: sys,
+      userKey: userKey,
+      model: model
+    })
+  });
+  
+  const data = await res.json();
+
+  if(!res.ok) {
+    if(res.status === 401) { showError('API Key Missing! Open Settings (⚙) to add your OpenRouter key.'); throw new Error('Key missing'); }
+    showError(data.error || 'AI Failed', data.debug);
+    throw new Error(data.error || 'AI Failed');
+  }
+
+  if (!data.choices || !data.choices[0]) {
+    throw new Error('Invalid response from AI provider');
+  }
+  return data.choices[0].message.content;
+}
+
+async function explain() {
+  const p = document.getElementById('regexInput').value.trim();
+  if(!p) return;
+  const btn = document.getElementById('explainBtn'), txt = document.getElementById('explainBtnText'), sp = document.getElementById('explainSpinner');
+  const expEl = document.getElementById('explanation');
+  
+  btn.disabled = true; sp.style.display='block'; txt.textContent='Analyzing...';
+  expEl.innerHTML = '<span class="loading-dots">AI is thinking</span>';
+  hideError();
+
+  try {
+    const text = await callAI("Explain this regex concisely in plain English.", `Regex: /${p}/`, '/api/explain');
+    expEl.innerHTML = text.split('\n').map(l => `<div class="explanation-line">${esc(l)}</div>`).join('');
+  } catch(e) {
+    if(e.message !== 'Key missing') {
+      // Error already shown by callAI
+      expEl.innerHTML = '<div class="empty-state">Explanation unavailable. Check the error box above.</div>';
+    } else {
+      expEl.innerHTML = '<div class="empty-state">Explanation unavailable.</div>';
+    }
+  } finally { btn.disabled=false; sp.style.display='none'; txt.textContent='✦ Explain It'; }
+}
+
+async function roast() {
+  const p = document.getElementById('regexInput').value.trim();
+  if(!p) return;
+  const rEl = document.getElementById('roastOutput');
+  rEl.style.display='block'; rEl.innerHTML='🔥 Roasting...';
+  hideError();
+  try {
+    const sysPrompt = "You are a sarcastic, elite 10x developer who brutally roasts the given regex pattern in 2 short sentences. After the roast, drop the act and provide a properly optimized/corrected version of the regex along with 2 clear examples of what the corrected regex matches. Keep the explanation brief. Format the output cleanly.";
+    const text = await callAI(sysPrompt, `Roast this regex: /${p}/`, '/api/roast');
+    rEl.innerHTML = text.split('\n').map(l => esc(l)).join('<br>');
+  } catch(e) { 
+    rEl.style.display='none'; 
+    // Error already shown by callAI
+  }
+}
+
+// ── EVENTS ──
+document.getElementById('openSettingsBtn').onclick = () => {
+  document.getElementById('settingsModal').style.display='flex';
+  const rawKey = getStoreKey();
+  document.getElementById('apiKeyInput').value = rawKey ? maskKey(rawKey) : '';
+  document.getElementById('modelSelect').value = getStoreModel();
+  document.getElementById('verboseToggle').checked = getVerbose();
+};
+document.getElementById('closeSettingsBtn').onclick = () => document.getElementById('settingsModal').style.display='none';
+document.getElementById('saveSettingsBtn').onclick = () => {
+  const inputVal = document.getElementById('apiKeyInput').value.trim();
+  // Only update if the user entered a new, non-masked key
+  if (inputVal && !inputVal.includes('...')) {
+    setStoreKey(inputVal);
+  }
+  setStoreModel(document.getElementById('modelSelect').value);
+  setVerbose(document.getElementById('verboseToggle').checked);
+  document.getElementById('settingsModal').style.display='none';
+  hideError();
+};
+
+document.getElementById('explainBtn').onclick = explain;
+document.getElementById('roastBtn').onclick = roast;
+document.getElementById('regexInput').oninput = () => { renderTokens(); runLiveTest(); };
+document.getElementById('flagsInput').oninput = runLiveTest;
+document.getElementById('testInput').oninput = runLiveTest;
+
+document.getElementById('clearBtn').onclick = () => {
+  document.getElementById('regexInput').value=''; document.getElementById('testInput').value='';
+  renderTokens(); runLiveTest();
+  document.getElementById('explanation').innerHTML='<div class="empty-state">Click "Explain It" to analyze</div>';
+  document.getElementById('roastOutput').style.display='none';
+};
+
+// ── INIT ──
+const LIB_COLORS = ['#00e5a0', '#6c63ff', '#ff6b6b', '#ffd93d', '#74c7ec', '#cba6f7'];
+
+const libraryGrid = document.getElementById('libraryGrid');
+libraryGrid.innerHTML = '';
+LIBRARY.forEach((x, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'lib-btn';
+  btn.style.setProperty('--lib-color', LIB_COLORS[i % LIB_COLORS.length]);
+  btn.innerHTML = `<div class="lib-name">${esc(x.name)}</div><div class="lib-pat">${esc(x.pattern)}</div>`;
+  btn.onclick = () => {
+    document.getElementById('regexInput').value = x.pattern;
+    document.getElementById('flagsInput').value = x.flags;
+    renderTokens(); 
+    runLiveTest();
+  };
+  libraryGrid.appendChild(btn);
+});
+
+const modelSelect = document.getElementById('modelSelect');
+MODELS.forEach(m => {
+  const opt = document.createElement('option');
+  opt.value = m.id;
+  opt.textContent = m.name;
+  modelSelect.appendChild(opt);
+});
+
+</script>
+</body>
+</html>
