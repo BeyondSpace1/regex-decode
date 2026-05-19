@@ -1,13 +1,22 @@
 {
   "name": "regex-decode",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "A developer tool to decode, test, and roast regular expressions using AI.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
+  "keywords": [
+    "regex",
+    "decoder",
+    "ai",
+    "openrouter",
+    "developer-tools"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {

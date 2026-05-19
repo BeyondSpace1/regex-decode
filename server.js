@@ -21,8 +21,21 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-// Serve static files from the current directory
-app.use(express.static(__dirname));
+// Serve the main application file
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+// Explicitly serve other static assets if they exist in the root (like icons)
+// But avoid serving .env or server.js
+const allowedStatics = ['favicon.ico', 'robots.txt'];
+allowedStatics.forEach(file => {
+  app.get(`/${file}`, (req, res) => {
+    res.sendFile(path.join(__dirname, file), (err) => {
+      if (err) res.status(404).end();
+    });
+  });
+});
 
 /**
  * Common handler for OpenRouter API requests
@@ -120,4 +133,3 @@ app.use((req, res) => {
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
-
