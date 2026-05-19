@@ -63,12 +63,16 @@ async function handleOpenRouterRequest(req, res, defaultSystemPrompt = '') {
 
   try {
     console.log(`Calling OpenRouter API with model: ${targetModel}`);
+    
+    // OpenRouter requires a valid Referer and Title
+    const referer = req.get('referer') || `https://${req.get('host')}` || 'https://regex-decoded.vercel.app';
+    
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`,
-        'HTTP-Referer': `${req.protocol}://${req.get('host')}`,
+        'HTTP-Referer': referer,
         'X-Title': 'RegexDecoded'
       },
       body: JSON.stringify({

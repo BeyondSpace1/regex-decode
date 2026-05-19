@@ -18,7 +18,7 @@
       --accent4:  #ffd93d;
       --accent5:  #74c7ec;
       --text:     #e2e8f0;
-      --muted:    #6b7280;
+      --muted:    #94a3b8; /* Increased contrast for WCAG AA (from #6b7280) */
       --mono:     'JetBrains Mono', monospace;
       --sans:     'Syne', sans-serif;
     }
@@ -77,7 +77,7 @@
     }
 
     .badge {
-      font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
       text-transform: uppercase;
       padding: 3px 9px;
       border: 1px solid var(--border);
@@ -153,7 +153,7 @@
 
     .hero p {
       color: var(--muted);
-      font-size: 13px;
+      font-size: 14px;
       max-width: 520px;
     }
 
@@ -186,7 +186,7 @@
 
     .input-label {
       font-size: 11px; color: var(--muted); letter-spacing: 0.08em;
-      text-transform: uppercase; margin-left: 4px;
+      text-transform: uppercase; margin-left: 4px; font-weight: 600;
     }
 
     .regex-input-wrap {
@@ -258,7 +258,7 @@
 
     .btn-secondary {
       background: transparent;
-      color: var(--muted);
+      color: var(--text); /* Changed from --muted to --text for contrast */
       border: 1px solid var(--border);
     }
     .btn-secondary:hover { border-color: var(--accent2); color: var(--accent2); }
@@ -296,7 +296,7 @@
     }
 
     .panel-title {
-      font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
       text-transform: uppercase; color: var(--muted);
       display: flex; align-items: center; gap: 8px;
     }
@@ -467,7 +467,7 @@
       word-break: break-all;
     }
 
-    .match-meta { color: var(--muted); font-size: 11px; }
+    .match-meta { color: var(--muted); font-size: 11px; font-weight: 600; }
 
     .groups-list { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
 
@@ -510,7 +510,7 @@
     }
 
     .lib-name { font-weight: 700; font-size: 11px; margin-bottom: 4px; color: var(--text); }
-    .lib-pat { font-size: 10px; color: var(--muted); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lib-pat { font-size: 11px; color: var(--muted); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 
     /* ── LIVE TEST ROW LAYOUT ── */
     .test-row {
@@ -568,8 +568,8 @@
     .empty-state {
       display: flex; align-items: center; justify-content: center;
       flex-direction: column; gap: 8px;
-      color: var(--muted); font-size: 12px; text-align: center;
-      padding: 20px 0;
+      color: var(--muted); font-size: 13px; text-align: center;
+      padding: 20px 0; font-weight: 500;
     }
 
     /* ── ROAST MODE ── */
@@ -598,7 +598,7 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ── FOOTER ── */
-    footer { text-align: center; padding: 20px 40px 40px; font-size: 11px; color: var(--muted); }
+    footer { text-align: center; padding: 20px 40px 40px; font-size: 12px; color: var(--muted); font-weight: 500; }
   </style>
 </head>
 <body>
@@ -862,29 +862,41 @@ function runLiveTest() {
 async function callAI(sys, msg, endpoint = '/api/explain') {
   const userKey = getStoreKey();
   const model = getStoreModel();
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ 
-      messages: [{role:'user', content:msg}],
-      systemPrompt: sys,
-      userKey: userKey,
-      model: model
-    })
-  });
   
-  const data = await res.json();
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        messages: [{role:'user', content:msg}],
+        systemPrompt: sys,
+        userKey: userKey,
+        model: model
+      })
+    });
+    
+    let data;
+    try {
+      data = await res.json();
+    } catch (e) {
+      const text = await res.text();
+      throw new Error(text || 'Server returned invalid JSON');
+    }
 
-  if(!res.ok) {
-    if(res.status === 401) { showError('API Key Missing! Open Settings (⚙) to add your OpenRouter key.'); throw new Error('Key missing'); }
-    showError(data.error || 'AI Failed', data.debug);
-    throw new Error(data.error || 'AI Failed');
-  }
+    if(!res.ok) {
+      if(res.status === 401) { showError('API Key Missing! Open Settings (⚙) to add your OpenRouter key.'); throw new Error('Key missing'); }
+      showError(data.error || 'AI Failed', data.debug);
+      throw new Error(data.error || 'AI Failed');
+    }
 
-  if (!data.choices || !data.choices[0]) {
-    throw new Error('Invalid response from AI provider');
+    if (!data.choices || !data.choices[0]) {
+      throw new Error('Invalid response from AI provider');
+    }
+    return data.choices[0].message.content;
+  } catch (error) {
+    console.error('AI call failed:', error);
+    throw error;
   }
-  return data.choices[0].message.content;
 }
 
 async function explain() {
@@ -902,8 +914,7 @@ async function explain() {
     expEl.innerHTML = text.split('\n').map(l => `<div class="explanation-line">${esc(l)}</div>`).join('');
   } catch(e) {
     if(e.message !== 'Key missing') {
-      // Error already shown by callAI
-      expEl.innerHTML = '<div class="empty-state">Explanation unavailable. Check the error box above.</div>';
+      expEl.innerHTML = `<div class="empty-state">Explanation unavailable: ${esc(e.message)}</div>`;
     } else {
       expEl.innerHTML = '<div class="empty-state">Explanation unavailable.</div>';
     }
@@ -922,7 +933,6 @@ async function roast() {
     rEl.innerHTML = text.split('\n').map(l => esc(l)).join('<br>');
   } catch(e) { 
     rEl.style.display='none'; 
-    // Error already shown by callAI
   }
 }
 
